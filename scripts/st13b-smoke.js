@@ -336,8 +336,14 @@ groups.catalog = async () => {
 
   const wallpaper = crypto.randomBytes(2048);
   const zip = zipOf({
-    'theme.json': JSON.stringify({ name: 'Fixture C', wallpaper: 'wallpaper.webp', preview: 'preview.webp' }),
+    'theme.json': JSON.stringify({
+      name: 'Fixture C', wallpaper: 'wallpaper.webp', preview: 'preview.webp', banner: 'banner.webp',
+      categories: ['Cute', ' Cute ', 7, 'New Year'],
+    }),
     'wallpaper.webp': wallpaper,
+    'banner.webp': 'b',
+    'preview_widget_clock_m.webp': 'cm',
+    'preview_widget_nope.webp': 'x',
     'preview.webp': 'p',
     'preview_icons.webp': 'i',
     'icons/a.webp': 'x',
@@ -351,7 +357,7 @@ groups.catalog = async () => {
   };
   let r = await up('st13b_fixture_c', 'published', { priceBundle: '300', priceIcons: '' });
   assert.ok(r.ok && r.bundleVersion >= 1, 'upload ' + JSON.stringify(r));
-  assert.deepStrictEqual(r.previews.sort(), ['icons', 'main', 'wallpaper'], 'wallpaper preview falls back to wallpaper.webp');
+  assert.deepStrictEqual(r.previews.sort(), ['banner', 'icons', 'main', 'wallpaper'], 'wallpaper preview falls back to wallpaper.webp');
   r = await up('st13b_fixture_d', 'draft');
   assert.ok(r.ok);
 
@@ -363,6 +369,10 @@ groups.catalog = async () => {
   assert.strictEqual(c.priceIconsCoins, 100);
   assert.strictEqual(c.priceWidgetCoins, 50);
   assert.ok(!('priceCoins' in c));
+  assert.deepStrictEqual(c.categories, ['Cute', 'New Year'], 'categories from theme.json');
+  assert.strictEqual(await (await fetch(c.bannerUrl)).text(), 'b', 'banner from theme.json served');
+  assert.deepStrictEqual(Object.keys(c.widgetPreviews), ['clock_m'], 'rendered widget previews from the zip root');
+  assert.strictEqual(await (await fetch(c.widgetPreviews.clock_m)).text(), 'cm');
   const wp = Buffer.from(await (await fetch(c.wallpaperPreviewUrl)).arrayBuffer());
   assert.ok(wp.equals(wallpaper), 'wallpaper preview served');
   const bundle = Buffer.from(await (await fetch(c.bundleUrl)).arrayBuffer());
@@ -413,13 +423,21 @@ groups.catalog = async () => {
   f.set('bundle', new Blob([zipOf({ 'theme.json': '{}', 'preview.png': 'p' })]), 'cc.zip');
   r = await call('POST', '/admin/st13b/control-centers/upload', f);
   assert.ok(r.ok, 'cc upload ' + JSON.stringify(r));
+  // no name in the form: taken from theme.json, like the theme upload
+  const g = new FormData();
+  g.set('id', 'st13b_fixture_cc2'); g.set('status', 'draft');
+  g.set('bundle', new Blob([zipOf({ 'theme.json': '{"name":"Named In Json"}' })]), 'cc2.zip');
+  r = await call('POST', '/admin/st13b/control-centers/upload', g);
+  assert.ok(r.ok, 'cc upload without name ' + JSON.stringify(r));
+  assert.strictEqual((await (await call('GET', '/admin/st13b/control-centers', null, { raw: true })).json()).find((t) => t.id === 'st13b_fixture_cc2').name, 'Named In Json');
+  await call('DELETE', '/admin/st13b/control-centers/st13b_fixture_cc2');
   let cc = (await call('GET', '/st13b/control-center/manifest')).themes.find((t) => t.id === 'st13b_fixture_cc');
   assert.strictEqual(cc.priceCoins, 30);
   r = await post('spend', { device_id: d, theme_id: 'st13b_fixture_cc', part: 'control_center', cost: 0 });
   assert.strictEqual(r.chargedCost, 30);
   await call('PATCH', '/admin/st13b/control-centers/st13b_fixture_cc', { price: null });
   cc = (await call('GET', '/st13b/control-center/manifest')).themes.find((t) => t.id === 'st13b_fixture_cc');
-  assert.strictEqual(cc.priceCoins, 0, 'cc default price');
+  assert.strictEqual(cc.priceCoins, 100, 'cc default price');
   assert.strictEqual((await call('DELETE', '/admin/st13b/control-centers/st13b_fixture_cc')).ok, true);
 
   const pageIn = await fetch(BASE + '/st13b/admin', { headers: { cookie } });

@@ -28,6 +28,11 @@ const SCHEMA_SQL = `
     deleted_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(), updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   );
+  -- From theme.json at upload, so the app can list a theme it has not downloaded (hub chips, banner).
+  ALTER TABLE st13b_themes ADD COLUMN IF NOT EXISTS banner_path TEXT;
+  ALTER TABLE st13b_themes ADD COLUMN IF NOT EXISTS categories TEXT[] NOT NULL DEFAULT '{}';
+  -- Rendered widget previews from the zip root (preview_widget_<kind>_<s|m|l>.*): { "clock_m": "<R2 key>", ... }
+  ALTER TABLE st13b_themes ADD COLUMN IF NOT EXISTS widget_previews JSONB NOT NULL DEFAULT '{}'::jsonb;
   CREATE TABLE IF NOT EXISTS st13b_control_centers (
     id TEXT PRIMARY KEY, name TEXT NOT NULL, order_index INTEGER NOT NULL DEFAULT 999,
     bundle_version INTEGER NOT NULL, bundle_sha256 TEXT NOT NULL, bundle_size BIGINT NOT NULL, bundle_path TEXT NOT NULL,
@@ -249,6 +254,9 @@ module.exports = function createSt13b({
       wallpaperPreviewUrl: url(row.wallpaper_preview_path),
       iconsPreviewUrl: url(row.icons_preview_path),
       widgetsPreviewUrl: url(row.widgets_preview_path),
+      bannerUrl: url(row.banner_path),
+      categories: row.categories || [],
+      widgetPreviews: Object.fromEntries(Object.entries(row.widget_previews || {}).map(([k, p]) => [k, url(p)])),
       priceWallpaperCoins: price('wallpaper'),
       priceIconsCoins: price('icons'),
       priceWidgetCoins: price('widget'),
@@ -610,6 +618,7 @@ module.exports = function createSt13b({
     wallpaper: { column: 'wallpaper_preview_path', file: 'wallpaperPreview' },
     icons:     { column: 'icons_preview_path',     file: 'iconsPreview' },
     widgets:   { column: 'widgets_preview_path',   file: 'widgetsPreview' },
+    banner:    { column: 'banner_path',            file: 'banner' },
   };
   const THEME_PRICE_FIELDS = {
     priceWallpaper: 'price_wallpaper', priceIcons: 'price_icons', priceWidget: 'price_widget',
@@ -634,6 +643,8 @@ module.exports = function createSt13b({
     wallpaper_preview_url: r.wallpaper_preview_path ? r2.publicUrl(r.wallpaper_preview_path) : null,
     icons_preview_url: r.icons_preview_path ? r2.publicUrl(r.icons_preview_path) : null,
     widgets_preview_url: r.widgets_preview_path ? r2.publicUrl(r.widgets_preview_path) : null,
+    banner_url: r.banner_path ? r2.publicUrl(r.banner_path) : null,
+    widget_preview_urls: Object.fromEntries(Object.entries(r.widget_previews || {}).map(([k, p]) => [k, r2.publicUrl(p)])),
     bundle_url: r2.publicUrl(r.bundle_path),
   });
 
@@ -651,11 +662,11 @@ module.exports = function createSt13b({
     } catch { return null; }
   }
 
-  // The 20 bundled themes ship `wallpaper.webp` but no `preview_wallpaper.*`: use the file
-  // theme.json names as its wallpaper (root level, same rules as the other previews).
-  function wallpaperFallback(buffer) {
+  // A root-level image that theme.json names under [key] (same rules as the other previews):
+  // `wallpaper` stands in for the missing `preview_wallpaper.*`, `banner` is the hub banner art.
+  function namedRootImage(buffer, key) {
     const json = themeJsonOf(buffer);
-    const name = json?.data?.wallpaper;
+    const name = json?.data?.[key];
     if (typeof name !== 'string' || name.includes('/') || name.includes('\\')) return null;
     const m = name.match(/\.(webp|png|jpe?g)$/i);
     const entry = m && json.entries.find((e) => e.entryName === json.root + name);
@@ -664,6 +675,24 @@ module.exports = function createSt13b({
     if (data.length > 2 * 1024 * 1024) return null;
     const ext = m[1].toLowerCase() === 'jpg' ? 'jpeg' : m[1].toLowerCase();
     return { buffer: data, ext, mime: `image/${ext}` };
+  }
+
+  // Widget previews the app rendered (`preview_widget_<kind>_<s|m|l>.webp|png` next to theme.json), so the
+  // Widgets tab can show a theme's real widgets before it is downloaded. Key = "<kind>_<size>".
+  const WIDGET_PREVIEW_RE = /^preview_widget_([a-z]{1,16})_([sml])\.(webp|png)$/;
+  function widgetPreviewsOf(buffer) {
+    const json = themeJsonOf(buffer);
+    if (!json) return {};
+    const out = {};
+    for (const e of json.entries) {
+      if (!e.entryName.startsWith(json.root)) continue;
+      const m = e.entryName.slice(json.root.length).match(WIDGET_PREVIEW_RE);
+      if (!m) continue;
+      const data = e.getData();
+      if (data.length > 2 * 1024 * 1024) continue;
+      out[`${m[1]}_${m[2]}`] = { buffer: data, ext: m[3], mime: `image/${m[3]}` };
+    }
+    return out;
   }
 
   adminRouter.get('/themes', async (req, res) => {
@@ -702,7 +731,10 @@ module.exports = function createSt13b({
       }
 
       const previews = extractPreviewsFromZip(bundle.buffer);
-      if (!previews.wallpaper) previews.wallpaper = wallpaperFallback(bundle.buffer);
+      if (!previews.wallpaper) previews.wallpaper = namedRootImage(bundle.buffer, 'wallpaper');
+      previews.banner = namedRootImage(bundle.buffer, 'banner');
+      const widgetPreviewFiles = widgetPreviewsOf(bundle.buffer);
+      const categories = rules.themeCategories(json.data.categories);
 
       const { rows: existing } = await query('SELECT bundle_version FROM st13b_themes WHERE id = $1', [id]);
       const version = existing[0] ? existing[0].bundle_version + 1 : 1;
@@ -719,22 +751,28 @@ module.exports = function createSt13b({
         await r2.uploadObject(previewKeys[slot], f.buffer, f.mime);
       }
 
+      const widgetPreviews = {};
+      for (const [key, f] of Object.entries(widgetPreviewFiles)) {
+        widgetPreviews[key] = `${base}/widget_${key}.${f.ext}`;
+        await r2.uploadObject(widgetPreviews[key], f.buffer, f.mime);
+      }
+
       const cols = Object.keys(priceSet);
       const params = [
         id, name, orderInt, version, sha256, bundle.buffer.length, bundleKey,
         previewKeys.main || null, previewKeys.wallpaper || null, previewKeys.icons || null, previewKeys.widgets || null,
-        minAppVersion || null, status || null, ...cols.map((c) => priceSet[c]),
+        minAppVersion || null, status || null, previewKeys.banner || null, categories, JSON.stringify(widgetPreviews), ...cols.map((c) => priceSet[c]),
       ];
       const priceInsertCols = cols.map((c) => `, ${c}`).join('');
-      const priceInsertVals = cols.map((_, i) => `, $${14 + i}::int`).join('');
+      const priceInsertVals = cols.map((_, i) => `, $${17 + i}::int`).join('');
       const priceUpdates = cols.map((c) => `, ${c} = EXCLUDED.${c}`).join('');
       await query(
         `INSERT INTO st13b_themes (
            id, name, order_index, bundle_version, bundle_sha256, bundle_size, bundle_path,
            preview_path, wallpaper_preview_path, icons_preview_path, widgets_preview_path,
-           min_app_version, status${priceInsertCols}
+           min_app_version, status, banner_path, categories, widget_previews${priceInsertCols}
          ) VALUES ($1, $2, COALESCE($3::int, 999), $4, $5, $6, $7, $8, $9, $10, $11,
-                   COALESCE($12, '0.0.1'), COALESCE($13, 'draft')${priceInsertVals})
+                   COALESCE($12, '0.0.1'), COALESCE($13, 'draft'), $14, $15::text[], $16::jsonb${priceInsertVals})
          ON CONFLICT (id) DO UPDATE SET
            name = EXCLUDED.name,
            order_index = COALESCE($3::int, st13b_themes.order_index),
@@ -746,6 +784,9 @@ module.exports = function createSt13b({
            wallpaper_preview_path = COALESCE(EXCLUDED.wallpaper_preview_path, st13b_themes.wallpaper_preview_path),
            icons_preview_path     = COALESCE(EXCLUDED.icons_preview_path,     st13b_themes.icons_preview_path),
            widgets_preview_path   = COALESCE(EXCLUDED.widgets_preview_path,   st13b_themes.widgets_preview_path),
+           banner_path            = COALESCE(EXCLUDED.banner_path,            st13b_themes.banner_path),
+           categories = EXCLUDED.categories,
+           widget_previews = EXCLUDED.widget_previews,
            min_app_version = COALESCE($12, st13b_themes.min_app_version),
            status = COALESCE($13, st13b_themes.status),
            deleted_at = NULL,
@@ -756,6 +797,7 @@ module.exports = function createSt13b({
       res.json({
         ok: true, id, bundleVersion: version, bundleSha256: sha256, bundleSize: bundle.buffer.length, bundlePath: bundleKey,
         previews: Object.keys(previewKeys),
+        widgetPreviews: Object.keys(widgetPreviews),
       });
     } catch (err) { sendError(res, err, 'upload'); }
   });
@@ -766,7 +808,7 @@ module.exports = function createSt13b({
       if (!rules.validId(id)) throw new HttpError(400, { error: 'invalid id' });
       const slot = String(req.query.slot || 'main');
       const meta = PREVIEW_SLOTS[slot];
-      if (!meta) throw new HttpError(400, { error: `invalid slot: ${slot} (main|wallpaper|icons|widgets)` });
+      if (!meta) throw new HttpError(400, { error: `invalid slot: ${slot} (main|wallpaper|icons|widgets|banner)` });
       const file = req.file;
       if (!file) throw new HttpError(400, { error: 'preview file required' });
       if (!file.mimetype || !file.mimetype.startsWith('image/')) throw new HttpError(400, { error: 'preview must be an image' });
@@ -867,17 +909,15 @@ module.exports = function createSt13b({
     try {
       const { id, order, status } = req.body;
       const bundle = req.file;
-      if (!id || !req.body.name || !bundle) throw new HttpError(400, { error: 'id, name, bundle are required' });
+      if (!id || !bundle) throw new HttpError(400, { error: 'id and bundle are required' });
       if (!rules.validId(id)) throw new HttpError(400, { error: 'id must match ^[a-z0-9_]+$ (max 64 chars)' });
       if (status && !STATUS.has(status)) throw new HttpError(400, { error: 'invalid status' });
+      try { assertSafeZip(bundle.buffer); } catch (e) { throw new HttpError(400, { error: 'bundle rejected: ' + e.message }); }
+      const json = themeJsonOf(bundle.buffer);
+      if (!json) throw new HttpError(400, { error: 'bundle rejected: theme.json not found or not valid JSON' });
+      // Name: the form's, else theme.json's, same as the theme upload.
       let name;
-      try { name = sanitizeName(req.body.name); } catch (e) { throw new HttpError(400, { error: e.message }); }
-      try {
-        assertSafeZip(bundle.buffer);
-        const hasConfig = new AdmZip(bundle.buffer).getEntries()
-          .some((e) => /(^|\/)theme\.json$/.test(e.entryName) && !e.entryName.startsWith('__MACOSX/'));
-        if (!hasConfig) throw new Error('theme.json not found');
-      } catch (e) { throw new HttpError(400, { error: 'bundle rejected: ' + e.message }); }
+      try { name = sanitizeName(req.body.name || json.data.name); } catch (e) { throw new HttpError(400, { error: e.message }); }
       const orderInt = order === undefined || order === '' ? null : Number(order);
       if (orderInt !== null && (!Number.isInteger(orderInt) || orderInt < 0 || orderInt > 100000)) {
         throw new HttpError(400, { error: 'order must be 0..100000' });

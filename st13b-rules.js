@@ -60,6 +60,11 @@ function validateConfig(input) {
 const ID_RE = /^[a-z0-9_]+$/;
 const validId = (s) => typeof s === 'string' && s.length > 0 && s.length <= 64 && ID_RE.test(s);
 
+// theme.json `categories` (hub filter chips): strings only, trimmed, deduped, at most 10 of up to 40 chars.
+const themeCategories = (v) => (Array.isArray(v)
+  ? [...new Set(v.filter((c) => typeof c === 'string').map((c) => c.trim()).filter((c) => c && c.length <= 40))].slice(0, 10)
+  : []);
+
 /**
  * What a spend of (themeId, part) buys, mirroring the app's unlock keys:
  *   <id>#wallpaper:bundle, <id>#<widget kind>:widgets, <id>:icons, <id>:widgets,
@@ -108,4 +113,4 @@ function resolvePrice(row, priceKey, prices) {
   return v === null || v === undefined ? prices[priceKey] : Number(v);
 }
 
-module.exports = { DEFAULTS, validateConfig, parseTarget, resolvePrice, PRICE_COLUMN, validId };
+module.exports = { DEFAULTS, validateConfig, parseTarget, resolvePrice, PRICE_COLUMN, validId, themeCategories };

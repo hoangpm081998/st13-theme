@@ -479,7 +479,7 @@ Kho theme, ví kim cương và vòng quay riêng của ST13B. Bảng `st13b_*`, 
 
 | Route | Việc |
 |---|---|
-| `GET /st13b/manifest` | Theme đã publish. Shape như `/manifest` nhưng **không có `priceCoins`** và có 5 giá đã áp mặc định: `priceWallpaperCoins`, `priceIconsCoins`, `priceWidgetCoins` (mỗi widget), `priceWidgetsCoins`, `priceBundleCoins`. `Cache-Control: max-age=300` |
+| `GET /st13b/manifest` | Theme đã publish. Shape như `/manifest` nhưng **không có `priceCoins`** và có 5 giá đã áp mặc định: `priceWallpaperCoins`, `priceIconsCoins`, `priceWidgetCoins` (mỗi widget), `priceWidgetsCoins`, `priceBundleCoins`; thêm `categories` (string[], từ `theme.json`, tối đa 10) `bannerUrl` (ảnh `theme.json` khai ở `banner`, hoặc `null`) và `widgetPreviews` (`{"clock_m": url, ...}` từ file `preview_widget_<kind>_<s|m|l>.webp` ở gốc zip, có thể rỗng). `Cache-Control: max-age=300` |
 | `GET /st13b/control-center/manifest` | Control Center ST13B, `priceCoins` đã áp mặc định |
 | `GET /st13b/coin/state?device_id=` | State ví, tạo ví mới với `initialGrant` (100) nếu chưa có. Không có `/init` |
 | `POST /st13b/coin/spend` | `{device_id, theme_id, part, cost}`. Server tự tính giá (cost bị bỏ qua). Bảng key bên dưới |
