@@ -237,7 +237,9 @@ f.addEventListener('submit', async (e) => {
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'login failed');
-    location.href = '/admin.html';
+    // Same-origin path only (no open redirect): /st13b/admin sends its users back there.
+    const next = new URLSearchParams(location.search).get('next') || '';
+    location.href = /^\/(?![\/\\])/.test(next) ? next : '/admin.html';
   } catch (err) {
     msg.className = 'msg err';
     msg.textContent = err.message;

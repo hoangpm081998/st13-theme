@@ -26,7 +26,7 @@ ENV NODE_ENV=production \
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY package.json package-lock.json ./
-COPY server.js db.js r2.js cli.js ./
+COPY server.js db.js r2.js cli.js draw.js st13b.js st13b-rules.js ./
 COPY public ./public
 COPY scripts ./scripts
 

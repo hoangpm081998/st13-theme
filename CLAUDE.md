@@ -79,3 +79,13 @@ Uploads land in `data/uploads/<themeId>/v<version>/{bundle.zip, preview.<ext>}` 
 ## Production port checklist (for context, not to do now)
 
 Documented in `README.md` and `SPEC.md`; summary: SQLite→Postgres, filesystem→Bunny (`bunny.js`), keep auth flow and API contract unchanged, add `bundle_path`/`preview_path` columns replacing `preview_ext`, drop `/files/*`, set fixed `SESSION_SECRET` + `NODE_ENV=production`.
+
+## ST13B branch (`/st13b/*`, `/admin/st13b/*`, `/st13b/admin`)
+
+- Separate catalog + diamond economy read only by the ST13B app: `st13b.js` (routes, DDL for `st13b_*` tables, created on startup), `st13b-rules.js` (config defaults/validation, spend pricing), `draw.js` (Lucky Draw table, pity, golden day, mystery). R2 prefix `st13b/`. Contract: `API.md` Appendix E.
+- **Do not change `/manifest`, `/control-center/manifest`, `/coin/*`** for ST13B needs — other apps read them. `server.js` only mounts the st13b routers.
+- Dockerfile copies the root JS files by name: a new root module must be added to its `COPY` line.
+- **`.env` points at the production DB.** Never start the server with it for tests. Checks:
+  - `node scripts/st13b-check.js` — pure rules, no DB.
+  - `node scripts/st13b-smoke.js` — end to end against a local server + LOCAL `DATABASE_URL` (refuses any other host); `SMOKE_START_SERVER=1` runs the server in-process.
+- Upload the app's bundled themes: `scripts/zip-asset-themes.sh <ST13B>/app/src/main/assets/icon_themes <out>` then `ST13B_ADMIN_EMAIL=… ST13B_ADMIN_PASSWORD=… node scripts/st13b-upload-themes.js <base url> <out> --status published`. Theme id = folder name (the app merges remote and bundled themes by id).

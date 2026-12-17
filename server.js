@@ -225,7 +225,7 @@ async function requireAuth(req, res, next) {
         || req.headers.accept?.includes('application/json')
         || req.headers['x-requested-with'] === 'XMLHttpRequest';
       if (isApiCall) return res.status(401).json({ error: 'unauthorized' });
-      return res.redirect('/login.html');
+      return res.redirect('/login.html?next=' + encodeURIComponent(req.originalUrl));
     }
     req.adminEmail = session.email;
     next();
@@ -1463,6 +1463,15 @@ app.post('/coin/fsi-bonus', express.json(), async (req, res) => {
   }
 });
 
+// -------------------- ST13B (own catalog + diamond economy, see st13b.js) --------------------
+
+const st13b = require('./st13b')({
+  query, pool, r2, upload, audit, assertSafeZip, extractPreviewsFromZip, sanitizeName,
+});
+app.get('/st13b/admin', requireAuth, (_req, res) => res.sendFile(path.join(ROOT, 'public/st13b-admin.html')));
+app.use('/st13b', st13b.publicRouter);
+app.use('/admin/st13b', st13b.adminRouter);   // auth: app.use('/admin', adminLimiter, requireAuth) above
+
 // -------------------- startup --------------------
 
 async function seedInitialAdmin() {
@@ -1504,6 +1513,7 @@ setInterval(async () => {
     // Load coin_config into memory ONCE at startup. Every PUT /admin/coin-config
     // reloads it, so no per-request DB hit for the 5 knobs.
     await loadCoinConfig();
+    await st13b.ensureSchema();
     app.listen(PORT, () => {
       console.log(`theme-be   http://localhost:${PORT}`);
       console.log(`login      http://localhost:${PORT}/login.html`);

@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ST13B Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* ==== Palette — Dark Neon ==== */
+    --bg: #07070d;
+    --bg-2: #0c0c16;
+    --panel: #12121f;
+    --panel-2: #1a1a2b;
+    --panel-3: #22223a;
+    --border: #22223a;
+    --border-strong: #2f2f4d;
+    --text: #f0f0f7;
+    --text-2: #a4a4c0;
+    --text-3: #74748e;
+
+    --primary: #7c7cff;
+    --primary-hover: #9494ff;
+    --primary-soft: rgba(124, 124, 255, 0.14);
+    --primary-glow: rgba(124, 124, 255, 0.45);
+    --accent: #c084fc;
+    --accent-glow: rgba(192, 132, 252, 0.45);
+
+    --danger: #ff5b6b;
+    --danger-soft: rgba(255, 91, 107, 0.14);
+    --danger-glow: rgba(255, 91, 107, 0.4);
+    --success: #4ade80;
+    --success-soft: rgba(74, 222, 128, 0.14);
+    --success-glow: rgba(74, 222, 128, 0.4);
+    --warning: #fbbf24;
+    --warning-soft: rgba(251, 191, 36, 0.14);
+
+    --gradient: linear-gradient(135deg, #7c7cff 0%, #c084fc 100%);
+    --gradient-text: linear-gradient(180deg, #ffffff 0%, #a4a4c0 100%);
+    --gradient-mesh:
+      radial-gradient(at 20% 0%, rgba(124,124,255,0.14) 0%, transparent 45%),
+      radial-gradient(at 85% 100%, rgba(192,132,252,0.10) 0%, transparent 50%);
+
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.3);
+    --shadow-md: 0 8px 24px rgba(0,0,0,0.4);
+    --shadow-lg: 0 24px 60px rgba(0,0,0,0.6);
+    --glow-primary: 0 0 32px rgba(124,124,255,0.35);
+    --glow-accent: 0 0 32px rgba(192,132,252,0.35);
+
+    --radius-sm: 8px;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --radius-xl: 20px;
+
+    --fs-xs: 11px;
+    --fs-sm: 12px;
+    --fs-base: 14px;
+    --fs-md: 15px;
+    --fs-lg: 17px;
+    --fs-xl: 22px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    background: var(--bg);
+    background-image: var(--gradient-mesh);
+    background-attachment: fixed;
+    color: var(--text);
+    font-size: var(--fs-base);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+
+  *:focus { outline: none; }
+  *:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  ::selection { background: var(--primary-soft); color: var(--text); }
+
+  ::-webkit-scrollbar { width: 10px; height: 10px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 5px; }
+  ::-webkit-scrollbar-thumb:hover { background: #3a3a55; }
+
+  /* ============ Layout ============ */
+  .app {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    min-height: 100vh;
+  }
+
+  .sidebar {
+    background: rgba(18, 18, 31, 0.6);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 14px;
+    position: sticky; top: 0; height: 100vh;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px 24px;
+    font-weight: 700; font-size: var(--fs-md);
+  }
+  .brand-mark {
+    width: 32px; height: 32px; border-radius: var(--radius-sm);
+    background: var(--gradient);
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 18px;
+    box-shadow: var(--glow-primary);
+  }
+  .brand-text {
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: -0.01em;
+    font-weight: 800;
+  }
+
+  .nav { display: flex; flex-direction: column; gap: 4px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: var(--radius);
+    color: var(--text-2); text-decoration: none;
+    font-size: var(--fs-sm); font-weight: 500;
+    border: 1px solid transparent; background: transparent;
+    width: 100%; text-align: left;
+    transition: all 0.15s ease;
+  }
+  .nav-item:hover {
+    background: var(--panel-2);
+    color: var(--text);
+  }
+  .nav-item.active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-color: rgba(124,124,255,0.25);
+    box-shadow: inset 0 0 20px rgba(124,124,255,0.08);
+  }
+  .nav-item .count {
+    margin-left: auto;
+    background: var(--panel-2); color: var(--text-3);
+    font-size: 10px; font-weight: 700;
+    padding: 2px 8px; border-radius: 999px;
+    min-width: 22px; text-align: center;
+  }
+  .nav-item.active .count {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 0 12px var(--primary-glow);
+  }
+  .nav-section {
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-3); font-weight: 700;
+    padding: 20px 14px 6px;
+  }
+
+  .sidebar-footer {
+    margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border);
+  }
+  .user {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 12px;
+  }
+  .avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--gradient);
+    color: #fff; display: flex; align-items: center; justify-content: center;
+    font-size: var(--fs-sm); font-weight: 700;
+    box-shadow: var(--glow-primary);
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: var(--fs-sm); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .user-role { font-size: 10px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
+  .icon-btn {
+    background: transparent; border: 1px solid transparent;
+    padding: 8px; border-radius: var(--radius-sm);
+    color: var(--text-2);
+    display: flex; align-items: center; justify-content: center;
+    min-width: 34px; min-height: 34px;
+    transition: all 0.15s ease;
+  }
+  .icon-btn:hover {
+    background: var(--danger-soft);
+    border-color: rgba(255,91,107,0.3);
+    color: var(--danger);
+    box-shadow: 0 0 16px var(--danger-glow);
+  }
+
+  /* ============ Main ============ */
+  .main { display: flex; flex-direction: column; min-width: 0; }
+  .topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(12, 12, 22, 0.7);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    position: sticky; top: 0; z-index: 10;
+  }
+  .topbar h1 {
+    margin: 0; font-size: var(--fs-xl); font-weight: 800;
+    letter-spacing: -0.02em;
+    background: var(--gradient-text);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .topbar .sub { color: var(--text-3); font-size: var(--fs-sm); margin-left: 8px; }
+  .topbar-actions { margin-left: auto; display: flex; gap: 8px; }
+
+  .content { padding: 28px 32px 60px; }
+
+  .toolbar {
+    display: flex; gap: 10px; margin-bottom: 24px;
+    flex-wrap: wrap;
+  }
+  .search-input {
+    flex: 1; min-width: 220px;
+    background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--radius);
+    padding: 10px 14px 10px 38px;
+    color: var(--text);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2374748e' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: 12px center;
+    transition: all 0.15s ease;
+  }
+  .search-input::placeholder { color: var(--text-3); }
+  .search-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft), 0 0 24px rgba(124,124,255,0.12);
+  }
+  .filter-pills {
+    display: flex; gap: 4px;
+    background: var(--panel);
+    padding: 4px; border-radius: var(--radius);
+    border: 1px solid var(--border);
+  }
+  .filter-pill {
+    background: transparent; border: 0; border-radius: var(--radius-sm);
+    padding: 6px 14px; font-size: var(--fs-sm); color: var(--text-2);
+    font-weight: 500;
+    transition: all 0.15s ease;
+  }
+  .filter-pill:hover { color: var(--text); }
+  .filter-pill.active {
+    background: var(--gradient);
+    color: #fff;
+    box-shadow: 0 0 16px var(--primary-glow);
+  }
+  .select {
+    background: var(--panel); border: 1px solid var(--border-strong); border-radius: var(--radius);
+    padding: 10px 32px 10px 14px; font-size: var(--fs-sm);
+    color: var(--text);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2374748e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .select:hover { border-color: var(--primary); }
+
+  /* ============ Buttons ============ */
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 16px; border-radius: var(--radius);
+    border: 1px solid transparent; background: transparent;
+    font-size: var(--fs-sm); font-weight: 600;
+    letter-spacing: -0.005em;
+    transition: all 0.18s ease;
+  }
+  .btn-primary {
+    background: var(--gradient);
+    color: #fff;
+    box-shadow: 0 0 24px var(--primary-glow);
+  }
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 32px var(--primary-glow), 0 0 32px var(--accent-glow);
+  }
+  .btn-secondary {
+    background: var(--panel);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .btn-secondary:hover {
+    background: var(--panel-2);
+    border-color: var(--primary);
+    color: var(--primary);
+    box-shadow: 0 0 20px rgba(124,124,255,0.15);
+  }
+  .btn-danger {
+    background: var(--danger); color: #fff;
+    box-shadow: 0 0 24px var(--danger-glow);
+  }
+  .btn-danger:hover {
+    background: #ff7382;
+    box-shadow: 0 4px 32px var(--danger-glow);
+  }
+  .btn-ghost { color: var(--text-2); }
+  .btn-ghost:hover { background: var(--panel-2); color: var(--text); }
+  .btn-sm { padding: 6px 12px; font-size: var(--fs-xs); }
+  .btn[disabled] { opacity: 0.4; pointer-events: none; }
+  .btn .spinner {
+    width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff; border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ============ Table ============ */
+  .table-card {
+    background: var(--panel);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow: var(--shadow-md);
+  }
+  .table-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  thead th {
+    background: var(--panel-2);
+    text-align: left;
+    padding: 12px 16px;
+    font-size: 10px; font-weight: 700; color: var(--text-3);
+    text-transform: uppercase; letter-spacing: 0.08em;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  tbody td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td { border-bottom: 0; }
+  tbody tr {
+    transition: background 0.12s ease;
+  }
+  tbody tr:hover {
+    background: rgba(124, 124, 255, 0.04);
+  }
+  .thumb-cell { width: 60px; }
+  .thumb {
+    width: 44px; height: 44px; border-radius: var(--radius-sm);
+    background: linear-gradient(135deg, var(--panel-2), var(--panel-3));
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-3); font-size: 10px; font-weight: 700;
+    object-fit: cover; overflow: hidden;
+    border: 1px solid var(--border-strong);
+  }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .cell-name { font-weight: 600; color: var(--text); }
+  .cell-id { font-family: 'JetBrains Mono', ui-monospace, "SF Mono", Menlo, monospace; font-size: var(--fs-xs); color: var(--text-3); margin-top: 3px; }
+  .cell-meta { font-size: var(--fs-xs); color: var(--text-2); margin-top: 2px; }
+  .cell-mono { font-family: 'JetBrains Mono', ui-monospace, "SF Mono", Menlo, monospace; font-size: var(--fs-xs); color: var(--text-2); }
+
+  /* ============ Chips / pills ============ */
+  .chip {
+    display: inline-flex; align-items: center;
+    padding: 4px 10px; border-radius: 999px;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 0.06em;
+    border: 1px solid transparent;
+  }
+  .chip-btn { cursor: pointer; transition: all 0.15s ease; }
+  .chip-btn:hover { transform: scale(1.05); }
+  .chip-free { background: var(--success-soft); color: var(--success); border-color: rgba(74,222,128,0.3); }
+  .chip-paid { background: var(--warning-soft); color: var(--warning); border-color: rgba(251,191,36,0.3); }
+  .chip-published { background: var(--success-soft); color: var(--success); border-color: rgba(74,222,128,0.3); }
+  .chip-draft { background: var(--panel-3); color: var(--text-2); border-color: var(--border-strong); }
+  .chip-unpublished { background: var(--danger-soft); color: var(--danger); border-color: rgba(255,91,107,0.3); }
+  .chip-trash { background: var(--danger-soft); color: var(--danger); border-color: rgba(255,91,107,0.3); }
+
+  .status-select {
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
+    color: var(--text);
+    padding: 6px 26px 6px 10px; border-radius: var(--radius-sm);
+    font-size: var(--fs-xs); font-weight: 600;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 24 24' fill='none' stroke='%23a4a4c0' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 8px center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .status-select:hover { border-color: var(--primary); box-shadow: 0 0 12px rgba(124,124,255,0.15); }
+
+  .order-input {
+    width: 68px; padding: 6px 10px; font-size: var(--fs-xs);
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    color: var(--text);
+    text-align: center;
+    transition: all 0.15s ease;
+  }
+  .order-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+
+  /* ============ Row actions dropdown ============ */
+  .row-actions { position: relative; }
+  .row-actions-btn {
+    background: transparent; border: 1px solid transparent;
+    padding: 6px 10px; border-radius: var(--radius-sm);
+    color: var(--text-2); font-size: 18px; line-height: 1;
+    min-width: 32px; min-height: 32px;
+    transition: all 0.15s ease;
+  }
+  .row-actions-btn:hover {
+    background: var(--panel-2);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+  .row-menu {
+    /* position:fixed so the menu escapes the table's overflow:hidden clip.
+       Coordinates are set from JS in toggleMenu using the trigger button's
+       viewport rect — a position:absolute menu was getting hidden below the
+       table's clipping edge for rows near the bottom of the scroll area. */
+    position: fixed; top: 0; left: 0;
+    background: var(--panel); border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg), 0 0 40px rgba(124,124,255,0.1);
+    min-width: 220px; padding: 6px;
+    /* Above sticky header (10), below modal backdrop (100). */
+    z-index: 50;
+    display: none;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+  }
+  .row-menu.open { display: block; animation: menuIn 0.15s ease; }
+  @keyframes menuIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .row-menu button {
+    display: flex; align-items: center; gap: 10px;
+    width: 100%; text-align: left;
+    padding: 9px 12px; border: 0; background: transparent;
+    border-radius: var(--radius-sm); font-size: var(--fs-sm); color: var(--text);
+    transition: all 0.1s ease;
+  }
+  .row-menu button:hover { background: var(--primary-soft); color: var(--primary); }
+  .row-menu button.danger { color: var(--danger); }
+  .row-menu button.danger:hover { background: var(--danger-soft); color: var(--danger); }
+  .row-menu hr { border: 0; border-top: 1px solid var(--border); margin: 4px 0; }
+  .row-menu svg { width: 14px; height: 14px; opacity: 0.7; }
+
+  /* ============ Empty state ============ */
+  .empty {
+    text-align: center; padding: 100px 20px;
+    background: var(--panel); border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+  }
+  .empty::before {
+    content: '';
+    position: absolute; inset: -50%;
+    background: radial-gradient(circle at center, var(--primary-soft) 0%, transparent 40%);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .empty > * { position: relative; z-index: 1; }
+  .empty-icon {
+    width: 72px; height: 72px; margin: 0 auto 20px;
+    border-radius: 50%; background: var(--panel-2);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--primary);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--glow-primary);
+  }
+  .empty h3 { margin: 0 0 8px; font-size: var(--fs-lg); color: var(--text); font-weight: 700; letter-spacing: -0.01em; }
+  .empty p { margin: 0 0 24px; color: var(--text-2); font-size: var(--fs-sm); }
+
+  /* ============ Loading skeleton ============ */
+  .skeleton-row td { position: relative; }
+  .skel {
+    display: inline-block; height: 12px; border-radius: 4px;
+    background: linear-gradient(90deg, var(--panel-2) 0%, var(--panel-3) 50%, var(--panel-2) 100%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s linear infinite;
+  }
+  .skel.wide { width: 120px; }
+  .skel.narrow { width: 40px; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+
+  /* ============ Modal ============ */
+  .backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.65);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+    animation: fadeIn 0.2s ease;
+  }
+  @keyframes fadeIn { from { opacity: 0; } }
+  .modal {
+    background: var(--panel);
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg), 0 0 80px rgba(124,124,255,0.15);
+    width: 100%; max-width: 560px; max-height: 90vh;
+    display: flex; flex-direction: column;
+    animation: slideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(24px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .modal-header {
+    padding: 24px 28px 16px;
+    display: flex; align-items: flex-start; justify-content: space-between;
+  }
+  .modal-header h2 {
+    margin: 0; font-size: var(--fs-lg); font-weight: 700;
+    letter-spacing: -0.01em; color: var(--text);
+  }
+  .modal-header p { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--text-2); }
+  .modal-body {
+    padding: 8px 28px 24px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .modal-footer {
+    padding: 16px 28px;
+    border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 10px;
+  }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .form-row.single { grid-template-columns: 1fr; }
+  .form-field { margin-bottom: 16px; }
+  .form-field label {
+    display: block; font-size: var(--fs-xs); color: var(--text-2);
+    font-weight: 600; margin-bottom: 6px;
+    letter-spacing: 0.02em;
+  }
+  .form-field input[type="text"], .form-field input[type="number"], .form-field select {
+    width: 100%; padding: 10px 14px;
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong); border-radius: var(--radius);
+    color: var(--text);
+    font-size: var(--fs-base);
+    transition: all 0.15s ease;
+  }
+  .form-field input[type="text"]:focus, .form-field input[type="number"]:focus, .form-field select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-soft);
+  }
+  .form-field .locked {
+    background: var(--bg);
+    color: var(--text-3);
+    cursor: not-allowed;
+  }
+  .form-field .hint {
+    display: block; font-size: var(--fs-xs); color: var(--text-2);
+    margin-top: 6px; line-height: 1.55;
+  }
+  .form-field .hint code {
+    background: var(--panel-3);
+    padding: 1px 6px; border-radius: 4px;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 10px;
+    color: var(--primary);
+    border: 1px solid var(--border-strong);
+  }
+
+  .file-drop {
+    border: 2px dashed var(--border-strong); border-radius: var(--radius);
+    padding: 24px; text-align: center;
+    background: var(--panel-2); cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .file-drop:hover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: 0 0 24px rgba(124,124,255,0.15);
+  }
+  .file-drop.has-file {
+    border-style: solid;
+    border-color: var(--success);
+    background: var(--success-soft);
+    box-shadow: 0 0 24px var(--success-glow);
+  }
+  .file-drop svg { width: 32px; height: 32px; color: var(--text-2); margin-bottom: 8px; }
+  .file-drop:hover svg { color: var(--primary); }
+  .file-drop.has-file svg { color: var(--success); }
+  .file-drop .name { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+  .file-drop .meta { font-size: var(--fs-xs); color: var(--text-2); margin-top: 4px; }
+  .file-drop input { display: none; }
+
+  .progress { height: 4px; background: var(--panel-2); border-radius: 2px; overflow: hidden; margin-top: 10px; display: none; }
+  .progress.active { display: block; }
+  .progress-bar {
+    height: 100%;
+    background: var(--gradient);
+    width: 0; transition: width 0.2s ease;
+    box-shadow: 0 0 12px var(--primary-glow);
+  }
+
+  /* ============ Toast ============ */
+  .toasts {
+    position: fixed; top: 24px; right: 24px; z-index: 200;
+    display: flex; flex-direction: column; gap: 10px;
+    pointer-events: none;
+  }
+  .toast {
+    background: rgba(18, 18, 31, 0.9);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-lg);
+    padding: 14px 18px; min-width: 300px; max-width: 420px;
+    display: flex; align-items: flex-start; gap: 12px;
+    pointer-events: auto;
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    animation: toastIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateX(24px) scale(0.96); }
+    to { opacity: 1; transform: translateX(0) scale(1); }
+  }
+  .toast.out { animation: toastOut 0.2s ease forwards; }
+  @keyframes toastOut {
+    to { opacity: 0; transform: translateX(24px); }
+  }
+  .toast-icon {
+    flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 12px; font-weight: 700;
+  }
+  .toast-success .toast-icon { background: var(--success); box-shadow: 0 0 16px var(--success-glow); }
+  .toast-success { border-color: rgba(74,222,128,0.3); }
+  .toast-error .toast-icon { background: var(--danger); box-shadow: 0 0 16px var(--danger-glow); }
+  .toast-error { border-color: rgba(255,91,107,0.3); }
+  .toast-info .toast-icon { background: var(--primary); box-shadow: 0 0 16px var(--primary-glow); }
+  .toast-info { border-color: rgba(124,124,255,0.3); }
+  .toast-body { flex: 1; font-size: var(--fs-sm); }
+  .toast-title { font-weight: 600; color: var(--text); }
+  .toast-desc { color: var(--text-2); margin-top: 3px; word-break: break-all; font-size: var(--fs-xs); }
+
+  /* ============ Manifest debug ============ */
+  .manifest-card {
+    background: var(--panel); border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    padding: 24px; margin-top: 28px;
+  }
+  .manifest-card h3 {
+    margin: 0 0 14px; font-size: var(--fs-base); font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+    color: var(--text); letter-spacing: -0.01em;
+  }
+  .manifest-card h3 svg { color: var(--primary); }
+  .manifest-card pre {
+    background: var(--bg);
+    color: #e0e0f0;
+    padding: 16px; border-radius: var(--radius);
+    font-size: var(--fs-xs); overflow-x: auto; max-height: 400px;
+    font-family: 'JetBrains Mono', ui-monospace, "SF Mono", Menlo, monospace;
+    margin: 0;
+    border: 1px solid var(--border);
+    line-height: 1.65;
+  }
+
+  /* ============ Responsive ============ */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .sidebar {
+      position: relative;
+      height: auto;
+      border-right: 0;
+      border-bottom: 1px solid var(--border);
+      padding: 16px;
+    }
+    .nav { flex-direction: row; overflow-x: auto; padding-bottom: 4px; gap: 6px; }
+    .nav-item { flex-shrink: 0; }
+    .sidebar-footer { display: none; }
+    .content { padding: 20px 16px 60px; }
+    .topbar { padding: 16px 20px; }
+    .topbar h1 { font-size: var(--fs-lg); }
+    .topbar .sub { display: none; }
+    .form-row { grid-template-columns: 1fr; }
+    .modal { max-width: 100%; }
+    .toolbar { flex-direction: column; align-items: stretch; }
+    .filter-pills { overflow-x: auto; }
+  }
+</style>
+<style>
+  .price-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+  .price-cell { font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.5; white-space: nowrap; }
+  .price-cell .def { opacity: .45; }
+  .banner-st13b { background: #EEF6FF; border: 1px solid #C9E0FF; color: #1D4E89; border-radius: 10px; padding: 10px 14px; margin-bottom: 16px; font-size: 13px; }
+  .cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+  .progress-list { max-height: 260px; overflow: auto; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">💎</div>
+      <span class="brand-text">ST13B Admin</span>
+    </div>
+    <nav class="nav" id="nav" aria-label="Main navigation"></nav>
+    <div class="sidebar-footer">
+      <div class="user">
+        <div class="avatar" id="avatar" aria-hidden="true">?</div>
+        <div class="user-info">
+          <div class="user-name" id="whoami">…</div>
+          <div class="user-role">Admin · <a href="/admin.html" style="color:inherit">admin cũ</a></div>
+        </div>
+        <button class="icon-btn" aria-label="Đăng xuất" title="Đăng xuất" onclick="logout()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 id="view-title">Themes</h1>
+      <span class="sub" id="view-sub"></span>
+      <div class="topbar-actions">
+        <button class="btn btn-secondary" onclick="refresh()">Refresh</button>
+        <button class="btn btn-primary" onclick="openUploadModal()" id="upload-btn">+ Upload</button>
+      </div>
+    </header>
+    <div class="content" id="content"></div>
+  </main>
+</div>
+
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+<div id="modal-root"></div>
+
+<script>
+// ST13B admin — talks only to /admin/st13b/* (own tables st13b_*, R2 prefix st13b/).
+// The old /admin.html and the apps reading /manifest are untouched by anything here.
+const API = '/admin/st13b';
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtBytes = (n) => { n = Number(n) || 0; return n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(2) + ' MB'; };
+const slugify = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+
+const _fetch = window.fetch;
+window.fetch = async (...args) => {
+  const res = await _fetch(...args);
+  if (res.status === 401 && !String(args[0]).includes('/auth/')) location.href = '/login.html?next=/st13b/admin';
+  return res;
+};
+async function jsonOf(res) {
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((body.error || 'HTTP ' + res.status) + (body.details ? ': ' + body.details.join('; ') : ''));
+  return body;
+}
+const api = {
+  get: (p) => fetch(API + p).then(jsonOf),
+  send: (method, p, body) => fetch(API + p, {
+    method, headers: { 'content-type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body),
+  }).then(jsonOf),
+  upload: (p, form) => fetch(API + p, { method: 'POST', body: form }).then(jsonOf),
+};
+
+async function whoami() {
+  try {
+    const me = await (await fetch('/auth/me')).json();
+    $('#whoami').textContent = me.email || '?';
+    $('#avatar').textContent = (me.email || '?')[0].toUpperCase();
+  } catch { /* ignore */ }
+}
+async function logout() { await fetch('/auth/logout', { method: 'POST' }); location.href = '/login.html?next=/st13b/admin'; }
+
+function toast(title, desc, type = 'info') {
+  const el = document.createElement('div');
+  el.className = `toast toast-${type}`;
+  el.innerHTML = `<div class="toast-icon">${type === 'success' ? '✓' : type === 'error' ? '✕' : 'i'}</div>
+    <div class="toast-body"><div class="toast-title">${esc(title)}</div>${desc ? `<div class="toast-desc">${esc(desc)}</div>` : ''}</div>`;
+  $('#toasts').appendChild(el);
+  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 200); }, 4000);
+}
+function closeModal() { $('#modal-root').innerHTML = ''; }
+function modal({ title, sub = '', body, okText = 'Lưu', danger = false, onOk, width = 560 }) {
+  $('#modal-root').innerHTML = `
+    <div class="backdrop" id="_m"><div class="modal" style="max-width:${width}px" role="dialog" aria-modal="true">
+      <div class="modal-header"><div><h2>${esc(title)}</h2>${sub ? `<p>${sub}</p>` : ''}</div></div>
+      <div class="modal-body">${body}</div>
+      <div class="modal-footer">
+        <button class="btn btn-ghost" data-act="cancel">Huỷ</button>
+        <button class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-act="ok">${esc(okText)}</button>
+      </div></div></div>`;
+  $('#_m').addEventListener('click', async (e) => {
+    if (e.target.id === '_m') return closeModal();
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (act === 'cancel') closeModal();
+    if (act === 'ok') {
+      const btn = e.target.closest('button');
+      btn.disabled = true;
+      try { if ((await onOk()) !== false) closeModal(); } catch (err) { toast('Lỗi', err.message, 'error'); }
+      btn.disabled = false;
+    }
+  });
+}
+const confirmDo = (title, desc, okText, fn) => modal({ title, sub: esc(desc), body: '', okText, danger: true, width: 420, onOk: fn });
+
+// ============ State ============
+const state = { view: 'themes', themes: null, cc: null, trash: null, coin: null };
+const NAV = [
+  { key: 'themes', label: 'Themes' },
+  { key: 'cc', label: 'Control Center' },
+  { key: 'coin', label: 'Cấu hình kim cương' },
+  { key: 'trash', label: 'Thùng rác' },
+];
+const TITLES = { themes: 'Themes ST13B', cc: 'Control Center ST13B', coin: 'Cấu hình kim cương', trash: 'Thùng rác' };
+// Theme price fields: form/API name → DB column → default key in coin config.
+const PRICES = [
+  { field: 'priceWallpaper', col: 'price_wallpaper', key: 'wallpaper', label: 'Hình nền' },
+  { field: 'priceIcons', col: 'price_icons', key: 'icons', label: 'Bộ icon' },
+  { field: 'priceWidget', col: 'price_widget', key: 'widget', label: '1 widget' },
+  { field: 'priceWidgets', col: 'price_widgets', key: 'widgets', label: 'Bộ widget' },
+  { field: 'priceBundle', col: 'price_bundle', key: 'bundle', label: 'Cả theme' },
+];
+const defaults = () => state.coin?.config?.prices || {};
+
+function renderNav() {
+  $('#nav').innerHTML = NAV.map(({ key, label }) => `
+    <button class="nav-item ${state.view === key ? 'active' : ''}" data-view="${key}">
+      <span>${label}</span><span class="count">${Array.isArray(state[key]) ? state[key].length : ''}</span>
+    </button>`).join('');
+  $$('.nav-item').forEach((b) => { b.onclick = () => switchView(b.dataset.view); });
+}
+function switchView(v) { state.view = v; renderNav(); render(); if (state[v] === null) loadView(v); }
+
+async function loadView(v) {
+  try {
+    if (v === 'themes') state.themes = await api.get('/themes');
+    if (v === 'trash') state.trash = await api.get('/themes?trash=true');
+    if (v === 'cc') state.cc = await api.get('/control-centers');
+    if (v === 'coin' || !state.coin) state.coin = await api.get('/coin-config');
+  } catch (err) { toast('Không tải được', err.message, 'error'); }
+  renderNav();
+  render();
+}
+function refresh() { state[state.view] = null; loadView(state.view); }
+
+function render() {
+  $('#view-title').textContent = TITLES[state.view];
+  $('#upload-btn').style.display = state.view === 'themes' || state.view === 'cc' ? '' : 'none';
+  const rows = state[state.view];
+  const content = $('#content');
+  if (rows === null) { content.innerHTML = '<div class="table-card" style="padding:28px">Đang tải…</div>'; return; }
+  if (state.view === 'coin') return renderCoin(content);
+  $('#view-sub').textContent = `${rows.length} mục`;
+  const banner = `<div class="banner-st13b">Kho riêng của ST13B (app đọc <code>/st13b/manifest</code>). ID phải trùng tên thư mục theme trong app (vd <code>h01_pink_black_bow</code>) để app ghép đúng. Ô giá để trống = dùng giá mặc định ở “Cấu hình kim cương”.</div>`;
+  if (!rows.length) { content.innerHTML = banner + '<div class="table-card" style="padding:28px">Chưa có gì. Bấm “+ Upload”.</div>'; return; }
+  content.innerHTML = banner + (state.view === 'cc' ? ccTable(rows) : themeTable(rows, state.view === 'trash'));
+  bindRows();
+}
+
+function priceCell(r) {
+  const d = defaults();
+  return `<div class="price-cell">${PRICES.map((p) => `${p.label}: ${r[p.col] === null || r[p.col] === undefined
+    ? `<span class="def">${esc(d[p.key] ?? '?')} (mặc định)</span>` : `<b>${esc(r[p.col])}</b>`}`).join('<br>')}</div>`;
+}
+const statusSelect = (r) => `<select class="status-select" data-act="status" data-id="${esc(r.id)}">
+  ${['published', 'draft', 'unpublished'].map((v) => `<option value="${v}" ${r.status === v ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+
+function themeTable(rows, trash) {
+  return `<div class="table-card"><div class="table-scroll"><table>
+    <thead><tr><th></th><th>Theme</th><th>Order</th><th>Ver</th><th>Size</th><th>Giá 💎</th><th>Ảnh xem trước</th><th>${trash ? '' : 'Status'}</th><th style="text-align:right">Thao tác</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr>
+      <td class="thumb-cell"><div class="thumb">${r.preview_url ? `<img src="${esc(r.preview_url)}" alt="" loading="lazy"/>` : esc(r.id.slice(0, 3))}</div></td>
+      <td><div class="cell-name">${esc(r.name)}</div><div class="cell-id">${esc(r.id)}</div></td>
+      <td>${trash ? esc(r.order_index) : `<input class="order-input" type="number" value="${esc(r.order_index)}" data-act="order" data-id="${esc(r.id)}"/>`}</td>
+      <td><span class="cell-mono">v${esc(r.bundle_version)}</span></td>
+      <td><span class="cell-mono">${esc(fmtBytes(r.bundle_size))}</span></td>
+      <td>${priceCell(r)}</td>
+      <td class="price-cell">${['preview_url', 'wallpaper_preview_url', 'icons_preview_url', 'widgets_preview_url']
+        .map((k, i) => `${['Theme', 'Hình nền', 'Icon', 'Widget'][i]}: ${r[k] ? `<a href="${esc(r[k])}" target="_blank">xem</a>` : '<span class="def">thiếu</span>'}`).join('<br>')}</td>
+      <td>${trash ? '' : statusSelect(r)}</td>
+      <td style="text-align:right;white-space:nowrap">${trash
+        ? `<button class="btn btn-secondary btn-sm" data-act="restore" data-id="${esc(r.id)}">Khôi phục</button>
+           <button class="btn btn-danger btn-sm" data-act="hard-delete" data-id="${esc(r.id)}">Xoá vĩnh viễn</button>`
+        : `<button class="btn btn-secondary btn-sm" data-act="prices" data-id="${esc(r.id)}">Sửa giá</button>
+           <button class="btn btn-secondary btn-sm" data-act="rename" data-id="${esc(r.id)}">Đổi tên</button>
+           <button class="btn btn-secondary btn-sm" data-act="rebundle" data-id="${esc(r.id)}">Đổi bundle</button>
+           <button class="btn btn-danger btn-sm" data-act="soft-delete" data-id="${esc(r.id)}">Xoá</button>`}</td>
+    </tr>`).join('')}</tbody></table></div></div>`;
+}
+
+function ccTable(rows) {
+  const d = defaults();
+  return `<div class="table-card"><div class="table-scroll"><table>
+    <thead><tr><th></th><th>Skin</th><th>Order</th><th>Ver</th><th>Size</th><th>Giá 💎</th><th>Status</th><th style="text-align:right">Thao tác</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr>
+      <td class="thumb-cell"><div class="thumb">${r.preview_url ? `<img src="${esc(r.preview_url)}" alt="" loading="lazy"/>` : esc(r.id.slice(0, 3))}</div></td>
+      <td><div class="cell-name">${esc(r.name)}</div><div class="cell-id">${esc(r.id)}</div></td>
+      <td><input class="order-input" type="number" value="${esc(r.order_index)}" data-act="order" data-id="${esc(r.id)}"/></td>
+      <td><span class="cell-mono">v${esc(r.bundle_version)}</span></td>
+      <td><span class="cell-mono">${esc(fmtBytes(r.bundle_size))}</span></td>
+      <td class="price-cell">${r.price === null ? `<span class="def">${esc(d.controlCenter ?? '?')} (mặc định)</span>` : `<b>${esc(r.price)}</b>`}</td>
+      <td>${statusSelect(r)}</td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="btn btn-secondary btn-sm" data-act="cc-price" data-id="${esc(r.id)}">Sửa giá</button>
+        <button class="btn btn-secondary btn-sm" data-act="rebundle" data-id="${esc(r.id)}">Đổi bundle</button>
+        <button class="btn btn-danger btn-sm" data-act="hard-delete" data-id="${esc(r.id)}">Xoá vĩnh viễn</button></td>
+    </tr>`).join('')}</tbody></table></div></div>`;
+}
+
+const isCc = () => state.view === 'cc';
+const itemPath = (id) => (isCc() ? '/control-centers/' : '/themes/') + encodeURIComponent(id);
+const findRow = (id) => (state[state.view] || []).find((r) => r.id === id);
+async function patch(id, body, msg) {
+  await api.send('PATCH', itemPath(id), body);
+  toast(msg || 'Đã lưu', id, 'success');
+  refresh();
+}
+// '' → null (= default), else integer 0..100000.
+function priceValue(v) {
+  if (String(v).trim() === '') return null;
+  const n = Number(v);
+  if (!Number.isInteger(n) || n < 0 || n > 100000) throw new Error('Giá phải là số nguyên 0..100000 hoặc để trống');
+  return n;
+}
+
+function bindRows() {
+  $$('[data-act="status"]').forEach((el) => { el.onchange = () => patch(el.dataset.id, { status: el.value }, 'Đã đổi status').catch((e) => toast('Lỗi', e.message, 'error')); });
+  $$('[data-act="order"]').forEach((el) => { el.onchange = () => patch(el.dataset.id, { order: Number(el.value) }, 'Đã đổi order').catch((e) => toast('Lỗi', e.message, 'error')); });
+  $$('button[data-act]').forEach((b) => {
+    const id = b.dataset.id;
+    const r = findRow(id);
+    b.onclick = () => {
+      const act = b.dataset.act;
+      if (act === 'prices') {
+        const d = defaults();
+        modal({
+          title: 'Sửa giá — ' + r.name,
+          sub: 'Để trống = dùng giá mặc định. 0 = miễn phí.',
+          body: `<form id="pf" class="price-grid">${PRICES.map((p) => `<div class="form-field"><label>${p.label}</label>
+            <input type="number" min="0" max="100000" name="${p.field}" value="${r[p.col] ?? ''}" placeholder="${esc(d[p.key] ?? '')}"/></div>`).join('')}</form>`,
+          width: 720,
+          onOk: () => {
+            const f = new FormData($('#pf'));
+            const body = {};
+            for (const p of PRICES) body[p.field] = priceValue(f.get(p.field));
+            return patch(id, body, 'Đã lưu giá');
+          },
+        });
+      }
+      if (act === 'cc-price') {
+        modal({
+          title: 'Giá Control Center — ' + r.name, sub: 'Để trống = mặc định. 0 = miễn phí.',
+          body: `<div class="form-field"><input id="ccp" type="number" min="0" max="100000" value="${r.price ?? ''}" placeholder="${esc(defaults().controlCenter ?? '')}"/></div>`,
+          onOk: () => patch(id, { price: priceValue($('#ccp').value) }, 'Đã lưu giá'),
+        });
+      }
+      if (act === 'rename') {
+        modal({
+          title: 'Đổi tên', body: `<div class="form-field"><input id="rn" type="text" value="${esc(r.name)}"/></div>`,
+          onOk: () => patch(id, { name: $('#rn').value }, 'Đã đổi tên'),
+        });
+      }
+      if (act === 'rebundle') openUploadModal(r);
+      if (act === 'soft-delete') confirmDo('Chuyển vào thùng rác?', `${r.name} sẽ biến khỏi app (khôi phục được).`, 'Xoá', async () => {
+        await api.send('DELETE', itemPath(id)); toast('Đã chuyển vào thùng rác', id, 'success'); state.trash = null; refresh();
+      });
+      if (act === 'restore') confirmDo('Khôi phục?', r.name, 'Khôi phục', async () => {
+        await api.send('POST', `/themes/${encodeURIComponent(id)}/restore`); toast('Đã khôi phục', id, 'success'); state.themes = null; refresh();
+      });
+      if (act === 'hard-delete') confirmDo('Xoá vĩnh viễn?', `${r.name}: xoá cả file trên R2, không khôi phục được.`, 'Xoá vĩnh viễn', async () => {
+        await api.send('DELETE', isCc() ? itemPath(id) : itemPath(id) + '?permanent=true'); toast('Đã xoá', id, 'success'); refresh();
+      });
+    };
+  });
+}
+
+// Upload: one or many .zip. Theme ID = zip file name (= the app's asset folder name), name from
+// theme.json when left empty. Re-uploading an existing ID makes a new bundle version.
+function openUploadModal(existing) {
+  const cc = isCc();
+  const d = defaults();
+  modal({
+    title: existing ? `Đổi bundle — ${existing.name}` : cc ? 'Upload Control Center' : 'Upload theme ST13B',
+    sub: existing ? 'Bản mới tăng version; giá và ảnh không có trong zip được giữ nguyên.'
+      : 'Chọn một hoặc nhiều file .zip (nén <b>nội dung</b> thư mục theme, có theme.json ở gốc). ID lấy theo tên file zip.',
+    width: 760,
+    okText: 'Upload',
+    body: `<form id="uf">
+      <div class="form-row">
+        <div class="form-field"><label>File .zip *</label><input type="file" name="files" accept=".zip,application/zip" ${existing ? '' : 'multiple'} required/></div>
+        <div class="form-field"><label>Status</label><select name="status">
+          ${existing ? '<option value="">giữ nguyên</option>' : ''}<option value="published">published (app thấy ngay)</option><option value="draft">draft</option></select></div>
+      </div>
+      ${existing ? '' : `<div class="form-row">
+        <div class="form-field"><label>Tên (chỉ khi up 1 file)</label><input type="text" name="name" placeholder="trống = lấy từ theme.json"/></div>
+        <div class="form-field"><label>Order</label><input type="number" name="order" placeholder="trống = 999 (nhiều file: theo thứ tự tên)"/></div>
+      </div>`}
+      ${cc ? `<div class="form-field"><label>Giá 💎</label><input type="number" name="price" min="0" placeholder="${esc(d.controlCenter ?? '')} (mặc định)"/></div>`
+        : existing ? '' : `<label>Giá 💎 (trống = mặc định)</label><div class="price-grid">${PRICES.map((p) => `<div class="form-field"><label>${p.label}</label>
+            <input type="number" min="0" name="${p.field}" placeholder="${esc(d[p.key] ?? '')}"/></div>`).join('')}</div>`}
+      <div class="progress-list" id="up-progress"></div>
+    </form>`,
+    onOk: async () => {
+      const form = new FormData($('#uf'));
+      const files = form.getAll('files').filter((f) => f && f.size);
+      if (!files.length) throw new Error('Chọn file .zip');
+      files.sort((a, b) => a.name.localeCompare(b.name));
+      const log = (s) => { $('#up-progress').insertAdjacentHTML('beforeend', `<div>${esc(s)}</div>`); };
+      let okCount = 0;
+      for (const [i, file] of files.entries()) {
+        const id = existing ? existing.id : slugify(file.name.replace(/\.zip$/i, ''));
+        const fd = new FormData();
+        fd.set('id', id);
+        fd.set('bundle', file);
+        if (existing) fd.set('name', existing.name);
+        else if (files.length === 1 && form.get('name')) fd.set('name', form.get('name'));
+        if (form.get('status')) fd.set('status', form.get('status'));
+        if (!existing) {
+          const order = form.get('order');
+          if (order) fd.set('order', order);
+          else if (files.length > 1) fd.set('order', String(i + 1));
+        }
+        if (cc && form.get('price') !== null && form.get('price') !== '') fd.set('price', form.get('price'));
+        if (!cc && !existing) for (const p of PRICES) if (form.get(p.field)) fd.set(p.field, form.get(p.field));
+        try {
+          const r = await api.upload(cc ? '/control-centers/upload' : '/upload', fd);
+          okCount++;
+          log(`✓ ${id} v${r.bundleVersion}${r.previews ? ' · ảnh: ' + r.previews.join(', ') : ''}`);
+        } catch (err) { log(`✕ ${id}: ${err.message}`); }
+      }
+      toast(`Upload xong ${okCount}/${files.length}`, '', okCount === files.length ? 'success' : 'error');
+      state[cc ? 'cc' : 'themes'] = null;
+      loadView(state.view);
+      return okCount === files.length;   // keep the dialog open to show failures
+    },
+  });
+}
+
+// ============ Coin config ============
+const CFG_FIELDS = [
+  ['initialGrant', 'Kim cương tặng ví mới'],
+  ['watchAdAmount', 'Xem video: thưởng mỗi lần'], ['watchAdCap', 'Xem video: tối đa / ngày'],
+  ['dailyGiftAmount', 'Quà mỗi ngày'], ['rateUsAmount', 'Đánh giá app (1 lần)'],
+  ['notifBonusAmount', 'Bật thông báo (1 lần)'], ['fsiBonusAmount', 'Bật toàn màn hình (1 lần)'],
+  ['drawAdCap', 'Vòng quay: lượt video / ngày'],
+];
+const PRICE_FIELDS = [['wallpaper', 'Hình nền'], ['icons', 'Bộ icon'], ['widget', '1 widget'], ['widgets', 'Bộ widget'], ['bundle', 'Cả theme'], ['controlCenter', 'Control Center']];
+
+function renderCoin(content) {
+  const c = state.coin.config;
+  $('#view-sub').textContent = state.coin.updatedAt ? `sửa lần cuối ${new Date(state.coin.updatedAt).toLocaleString('vi')} bởi ${state.coin.updatedBy || '?'}` : 'đang dùng mặc định';
+  content.innerHTML = `<div class="table-card" style="padding:28px"><form id="cf">
+    <h3>Điểm danh 7 ngày (lặp lại theo vòng)</h3>
+    <div class="form-field"><input name="checkinRewards" value="${esc(c.checkinRewards.join(', '))}"/><span class="hint">Danh sách số, cách nhau bởi dấu phẩy. Mặc định ${esc(state.coin.defaults.checkinRewards.join(', '))}</span></div>
+    <h3 style="margin-top:20px">Thưởng</h3>
+    <div class="cfg-grid">${CFG_FIELDS.map(([k, label]) => `<div class="form-field"><label>${label}</label>
+      <input type="number" min="0" name="${k}" value="${esc(c[k])}"/><span class="hint">mặc định ${esc(state.coin.defaults[k])}</span></div>`).join('')}</div>
+    <h3 style="margin-top:20px">Giá mặc định (theme không đặt giá riêng)</h3>
+    <div class="cfg-grid">${PRICE_FIELDS.map(([k, label]) => `<div class="form-field"><label>${label}</label>
+      <input type="number" min="0" name="price_${k}" value="${esc(c.prices[k])}"/><span class="hint">mặc định ${esc(state.coin.defaults.prices[k])}</span></div>`).join('')}</div>
+    <h3 style="margin-top:20px">Gói nạp (Play Billing, sửa bằng deploy)</h3>
+    <div class="price-cell">${c.packs.map((p) => `${esc(p.productId)}: ${esc(p.amount)} 💎`).join('<br>')}</div>
+    <div style="margin-top:24px"><button type="submit" class="btn btn-primary">Lưu cấu hình</button></div>
+  </form></div>`;
+  $('#cf').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const body = { prices: {}, checkinRewards: String(f.get('checkinRewards')).split(',').map((s) => s.trim()).filter(Boolean).map(Number) };
+    for (const [k] of CFG_FIELDS) body[k] = Number(f.get(k));
+    for (const [k] of PRICE_FIELDS) body.prices[k] = Number(f.get('price_' + k));
+    try {
+      state.coin = { ...state.coin, ...(await api.send('PUT', '/coin-config', body)) };
+      toast('Đã lưu cấu hình', 'App nhận số mới ở lần mở ví tiếp theo', 'success');
+      render();
+    } catch (err) { toast('Không lưu được', err.message, 'error'); }
+  };
+}
+
+whoami();
+renderNav();
+loadView('themes');
+</script>
+</body>
+</html>

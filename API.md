@@ -471,6 +471,66 @@ Nội dung thư mục skin, `theme.json` bắt buộc (ở root hoặc trong m�
 
 ---
 
+## Appendix E — ST13B (`/st13b/*`, chỉ app ST13B đọc)
+
+Kho theme, ví kim cương và vòng quay riêng của ST13B. Bảng `st13b_*`, R2 prefix `st13b/`. Không đụng `/manifest`, `/control-center/manifest`, `/coin/*` của các app khác. Code: `st13b.js` (route), `st13b-rules.js` (cấu hình mặc định + giá), `draw.js` (vòng quay). Spec: repo ST13B `docs/superpowers/specs/2026-12-16-st13b-diamond-economy-design.md`.
+
+### Public (rate limit 120/phút/IP)
+
+| Route | Việc |
+|---|---|
+| `GET /st13b/manifest` | Theme đã publish. Shape như `/manifest` nhưng **không có `priceCoins`** và có 5 giá đã áp mặc định: `priceWallpaperCoins`, `priceIconsCoins`, `priceWidgetCoins` (mỗi widget), `priceWidgetsCoins`, `priceBundleCoins`. `Cache-Control: max-age=300` |
+| `GET /st13b/control-center/manifest` | Control Center ST13B, `priceCoins` đã áp mặc định |
+| `GET /st13b/coin/state?device_id=` | State ví, tạo ví mới với `initialGrant` (100) nếu chưa có. Không có `/init` |
+| `POST /st13b/coin/spend` | `{device_id, theme_id, part, cost}`. Server tự tính giá (cost bị bỏ qua). Bảng key bên dưới |
+| `POST /st13b/coin/checkin` · `watch-ad` · `daily-gift` · `rate-us` · `notif-bonus` · `fsi-bonus` | `{device_id}` |
+| `POST /st13b/coin/draw` | `{device_id, mode: "free"\|"ad", request_id, owned?: string[]}` |
+| `POST /st13b/coin/draw/double` | `{device_id, draw_id}` sau khi xem xong video |
+| `POST /st13b/coin/purchase` | `{device_id, package_name, product_id, purchase_token}` (Play Billing; 503 khi chưa cấu hình `PLAY_*`) |
+
+Mọi response coin trả kèm state (tên key giống `/coin/state` để app dùng chung DTO, cộng thêm key mới):
+
+```json
+{ "ok": true, "awarded": 20,
+  "balance": 640, "unlockedThemeIds": ["neon:icons", "neon#wallpaper:bundle"],
+  "streakDay": 6, "lastCheckinDate": "2026-12-15", "watchAdsToday": 2, "watchAdsTodayDate": "2026-12-16",
+  "watchAdsCap": 10, "watchAdAmount": 100, "notifBonusClaimed": false, "notifBonusAmount": 100,
+  "fsiBonusClaimed": false, "fsiBonusAmount": 100,
+  "dailyCheckin": { "canClaimToday": true, "nextClaimDay": 7, "dayInCycle": 7, "todayReward": 2000, "allRewards": [20,30,40,50,60,80,2000] },
+  "dailyGift": { "claimedToday": false, "amount": 10 }, "rateUs": { "claimed": false, "amount": 200 },
+  "prices": { "wallpaper": 50, "icons": 100, "widget": 50, "widgets": 150, "bundle": 250, "controlCenter": 100 },
+  "draw": { "freeAvailable": true, "adDrawsToday": 0, "adDrawCap": 3, "golden": false, "pityLimit": 20,
+            "slots": [{ "id": "gem50", "kind": "diamonds", "amount": 50, "tier": 0, "weight": 2600 }],
+            "odds": [{ "tier": 0, "percent": 46 }] },
+  "packs": [] }
+```
+
+Lỗi: `400 {error}` khi đầu vào sai; mua không đủ tiền = `400 {ok:false, error:"insufficient balance", chargedCost, ...state}`; hết lượt = `200 {ok:false, full:true, ...state}`; đã nhận = `200 {ok:false, alreadyClaimed:true, ...state}`.
+
+**Khoá mở (spend):**
+
+| Mua | `theme_id` | `part` | Giá | Key thêm |
+|---|---|---|---|---|
+| Hình nền | `<id>#wallpaper` | `bundle` | wallpaper | `<id>#wallpaper:bundle` |
+| 1 widget | `<id>#<kind>` | `widgets` | widget | `<id>#<kind>:widgets` |
+| Bộ icon | `<id>` | `icons` | icons | `<id>:icons` |
+| Bộ widget | `<id>` | `widgets` | widgets | `<id>:widgets` |
+| Cả theme | `<id>` | `bundle` | bundle | `<id>:bundle`, `<id>:icons`, `<id>:widgets` |
+| Control Center | `<ccId>` | `control_center` | controlCenter | `<ccId>:control_center` |
+
+Đã có key (hoặc `<id>:bundle` cho các phần của theme đó) → `alreadyUnlocked`, không trừ. Giá = cột `price_*` của theme nếu khác NULL, ngược lại giá mặc định trong cấu hình; theme không có trong kho (theme đóng gói trong APK) cũng dùng giá mặc định.
+
+**Vòng quay (`draw.js`):** 11 ô, tổng trọng số 10000 → hạng 0–4 = 46/35/12/6/1 %. Pity: 20 lượt liền dưới hạng 3 → lượt sau chỉ hạng 3–4 (ưu tiên hơn ngày vàng). Ngày vàng = đã điểm danh hôm nay và `streakDay % 7 == 0` → bỏ hạng 0. Ô món đồ (`icons` / `widgets` / `theme`) mở khoá một theme ngẫu nhiên đã publish mà máy chưa có (xét cả `owned` app gửi lên); không còn thì đổi kim cương (`converted: true`, 100 / 150 / 250). `mystery`: 60 % 150–400 kim cương, 40 % một món (hết thì 300). Response thêm `drawId`, `prizeIndex` (vị trí trong `draw.slots`), `golden`, `prize`, `double` (`{available:true}` với quà kim cương). Cùng `request_id` gửi lại → `replayed: true`, cùng kết quả, không trừ lượt. Nhân đôi: chỉ lượt của hôm nay, 1 lần, chỉ quà kim cương.
+
+### Admin (`/st13b/admin`, đăng nhập chung với admin cũ)
+
+Trang `public/st13b-admin.html`. API dưới `/admin/st13b` (cookie session như `/admin/*`):
+`GET /themes[?trash=true]`, `POST /upload` (multipart `bundle` + `id`, tuỳ chọn `name` (trống = lấy `name` trong theme.json), `order`, `status`, `minAppVersion`, `priceWallpaper|priceIcons|priceWidget|priceWidgets|priceBundle`; mặc định status `draft`), `POST /themes/:id/preview?slot=`, `PATCH /themes/:id` (`status`, `order`, `name`, `minAppVersion`, 5 giá; `null` = về mặc định), `DELETE /themes/:id[?permanent=true]`, `POST /themes/:id/restore`, `GET /control-centers`, `POST /control-centers/upload` (`price`), `PATCH|DELETE /control-centers/:id`, `GET|PUT /coin-config`.
+
+Zip thiếu `preview_wallpaper.*` thì ảnh xem trước hình nền lấy file `wallpaper` mà theme.json trỏ tới.
+
+Up nhanh cả thư mục theme của app: `scripts/zip-asset-themes.sh <assets/icon_themes> <out>` rồi `scripts/st13b-upload-themes.js` (xem đầu file).
+
 ## Liên hệ
 
 - **BE issues:** [tên/kênh Slack]
